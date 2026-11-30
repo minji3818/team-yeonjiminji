@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나눔 | 햇살마켓</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="share.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">🌻 햇살마켓</a>
+      <nav class="nav">
+        <a href="index.html">홈</a>
+        <a href="groupbuy.html">공동구매</a>
+        <a href="share.html" class="active">나눔</a>
+      </nav>
+      <div id="user-area"></div>
+    </div>
+  </header>
+
+  <section class="hero share-hero">
+    <h1>안 쓰는 물건, 나눔해요 🎁</h1>
+    <p>버리기 전에 올려보세요. 필요한 친구가 "저 주세요!" 하고 찾아올 거예요.</p>
+  </section>
+
+  <main class="container">
+
+    <div class="share-toolbar">
+      <div class="filters" id="filters">
+        <button type="button" class="chip active" data-filter="all">전체</button>
+        <button type="button" class="chip" data-filter="open">나눔 중</button>
+        <button type="button" class="chip" data-filter="done">나눔 완료</button>
+      </div>
+      <button type="button" class="btn" id="toggle-form">+ 나눔 글쓰기</button>
+    </div>
+
+    <form id="post-form" class="form-box share-form hidden">
+      <div class="row">
+        <div>
+          <label for="f-name">닉네임</label>
+          <input id="f-name" maxlength="12" required>
+        </div>
+        <div>
+          <label for="f-cat">종류</label>
+          <select id="f-cat">
+            <option>책</option>
+            <option>옷</option>
+            <option>생활용품</option>
+            <option>가전</option>
+            <option>기타</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="f-title">나눔할 물건</label>
+      <input id="f-title" maxlength="30" placeholder="예) 전공 서적 경영학원론" required>
+
+      <label for="f-desc">설명</label>
+      <textarea id="f-desc" rows="3" maxlength="200" placeholder="상태, 수량, 받을 수 있는 장소를 적어주세요" required></textarea>
+
+      <label for="f-contact">연락 방법</label>
+      <input id="f-contact" maxlength="60" placeholder="예) 카카오 오픈채팅 링크">
+
+      <p class="notice">전화번호 같은 개인정보는 공개되니 적지 마세요. 오픈채팅 링크를 추천해요.</p>
+      <button type="submit" class="btn">나눔 글 올리기</button>
+    </form>
+
+    <div id="post-list" class="post-list"></div>
+  </main>
+
+  
