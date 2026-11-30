@@ -1,0 +1,334 @@
+/* =========================================================
+   style.css : 모든 페이지가 함께 쓰는 디자인 파일
+   컨셉 : 햇살이 드는 따뜻한 노란색 동네 게시판 느낌
+   ========================================================= */
+
+/* 구글 폰트 불러오기 (제목: Jua, 본문: Gowun Dodum) */
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap');
+
+/* --- 색깔을 한 곳에 모아두기 (여기만 바꾸면 전체 색이 바뀌어요) --- */
+:root {
+  --bg: #fff9e8;          /* 페이지 배경: 아주 연한 크림색 */
+  --card: #ffffff;        /* 카드 배경: 흰색 */
+  --yellow: #ffcd38;      /* 메인 노란색 */
+  --yellow-soft: #ffe8a3; /* 연한 노란색 */
+  --orange: #f59e2b;      /* 포인트 주황색 (버튼 hover 등) */
+  --brown: #5c3d1e;       /* 글자색: 따뜻한 갈색 */
+  --brown-light: #8a6a48; /* 연한 갈색 (설명 글씨) */
+  --shadow: 0 6px 18px rgba(186, 132, 30, 0.15); /* 은은한 그림자 */
+}
+
+/* --- 기본 설정 --- */
+* {
+  box-sizing: border-box; /* 크기 계산을 쉽게 */
+}
+
+body {
+  margin: 0;
+  font-family: 'Gowun Dodum', sans-serif;
+  background-color: var(--bg);
+  color: var(--brown);
+  line-height: 1.6;
+}
+
+h1, h2, h3 {
+  font-family: 'Jua', sans-serif;
+  font-weight: normal;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* =========================
+   상단 메뉴 (header / nav)
+   ========================= */
+.site-header {
+  position: sticky;      /* 스크롤해도 위에 붙어있기 */
+  top: 0;
+  z-index: 10;
+  background-color: var(--yellow);
+  box-shadow: var(--shadow);
+}
+
+.header-inner {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;                 /* 가로로 나란히 */
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.logo {
+  font-family: 'Jua', sans-serif;
+  font-size: 1.6rem;
+}
+
+.nav {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.nav a {
+  padding: 6px 14px;
+  border-radius: 999px;   /* 동글동글한 알약 모양 */
+  transition: background-color 0.2s;
+}
+
+.nav a:hover,
+.nav a.active {           /* 지금 보고 있는 페이지 메뉴 */
+  background-color: var(--bg);
+}
+
+/* 로그인 상태 표시 영역 (auth.js가 내용을 채워요) */
+#user-area {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.95rem;
+}
+
+/* =========================
+   메인 배너 (hero)
+   ========================= */
+.hero {
+  text-align: center;
+  padding: 70px 20px 60px;
+  background: linear-gradient(180deg, var(--yellow-soft), var(--bg));
+}
+
+.hero h1 {
+  font-size: 2.6rem;
+  margin: 0 0 10px;
+}
+
+.hero p {
+  font-size: 1.15rem;
+  color: var(--brown-light);
+  margin: 0 0 26px;
+}
+
+/* =========================
+   공통 레이아웃
+   ========================= */
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 40px 20px;
+}
+
+.section-title {
+  text-align: center;
+  font-size: 1.9rem;
+  margin: 0 0 8px;
+}
+
+.section-desc {
+  text-align: center;
+  color: var(--brown-light);
+  margin: 0 0 30px;
+}
+
+/* 카드 여러 개를 격자로 나란히 */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 22px;
+}
+
+.card {
+  background-color: var(--card);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: var(--shadow);
+  border: 2px solid var(--yellow-soft);
+  transition: transform 0.2s;
+}
+
+.card:hover {
+  transform: translateY(-4px); /* 마우스 올리면 살짝 떠오르기 */
+}
+
+.card .emoji {
+  font-size: 2.6rem;
+}
+
+.card h3 {
+  font-size: 1.5rem;
+  margin: 8px 0;
+}
+
+.card p {
+  color: var(--brown-light);
+  margin: 0 0 18px;
+}
+
+/* 이용 방법 단계 */
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.steps li {
+  background-color: var(--yellow-soft);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+}
+
+.steps strong {
+  display: block;
+  font-family: 'Jua', sans-serif;
+  font-size: 1.2rem;
+}
+
+/* =========================
+   버튼
+   ========================= */
+.btn {
+  display: inline-block;
+  padding: 10px 22px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--yellow);
+  color: var(--brown);
+  font-family: 'Jua', sans-serif;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn:hover {
+  background-color: var(--orange);
+  color: #fff;
+}
+
+/* 헤더(노란 배경) 안에서는 버튼을 흰색으로 */
+.site-header .btn {
+  background-color: #fff;
+  padding: 6px 16px;
+}
+
+.site-header .btn:hover {
+  background-color: var(--orange);
+}
+
+.btn-outline {
+  background-color: transparent;
+  border: 2px solid var(--yellow);
+}
+
+/* =========================
+   로그인 / 회원가입 폼
+   ========================= */
+.form-box {
+  max-width: 420px;
+  margin: 50px auto;
+  background-color: var(--card);
+  border-radius: 24px;
+  padding: 34px 30px;
+  box-shadow: var(--shadow);
+  border: 2px solid var(--yellow-soft);
+}
+
+/* 로그인 / 회원가입 탭 버튼 */
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 12px;
+  background-color: var(--bg);
+  color: var(--brown-light);
+  font-family: 'Jua', sans-serif;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.tabs button.active {
+  background-color: var(--yellow);
+  color: var(--brown);
+}
+
+.form-box label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: bold;
+}
+
+.form-box input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 2px solid var(--yellow-soft);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  background-color: var(--bg);
+  color: var(--brown);
+}
+
+.form-box input:focus {
+  outline: none;
+  border-color: var(--yellow);
+}
+
+.form-box .btn {
+  width: 100%;
+  margin-top: 22px;
+}
+
+.hidden {
+  display: none; /* 숨기기용 */
+}
+
+/* 안내 메시지 (성공: 초록, 실패: 빨강) */
+.message {
+  margin-top: 14px;
+  text-align: center;
+  min-height: 1.4em;
+}
+
+.message.error   { color: #c0392b; }
+.message.success { color: #2e8b57; }
+
+.notice {
+  font-size: 0.85rem;
+  color: var(--brown-light);
+  text-align: center;
+  margin-top: 18px;
+}
+
+/* =========================
+   바닥글 (footer)
+   ========================= */
+.site-footer {
+  text-align: center;
+  padding: 30px 20px;
+  margin-top: 40px;
+  background-color: var(--yellow-soft);
+  color: var(--brown-light);
+  font-size: 0.9rem;
+}
+
+/* =========================
+   모바일 화면 (폭 600px 이하)
+   ========================= */
+@media (max-width: 600px) {
+  .hero h1 { font-size: 2rem; }
+  .header-inner { justify-content: center; }
+}
