@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <!-- 휴대폰에서도 화면 크기에 맞게 보이도록 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>햇살마켓 | 함께 사고, 함께 나눠요</title>
+  <!-- 공통 디자인 파일 연결 (index.html과 같은 폴더에 있어야 해요!) -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== 상단 메뉴 ===== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">🌻 햇살마켓</a>
+      <nav class="nav">
+        <a href="index.html" class="active">홈</a>
+        <a href="groupbuy.html">공동구매</a>
+        <a href="share.html">나눔</a>
+      </nav>
+      <!-- 로그인 상태가 여기 표시돼요 (auth.js가 채워줌) -->
+      <div id="user-area"></div>
+    </div>
+  </header>
+
+  <!-- ===== 메인 배너 ===== -->
+  <section class="hero">
+    <h1>함께 사면 더 싸고,<br>나누면 더 따뜻해요 ☀️</h1>
+    <p>우리 학교 친구들끼리 공동구매하고, 안 쓰는 물건은 나눔해요.</p>
+    <a href="#menu" class="btn">둘러보기</a>
+  </section>
+
+  <main>
+    <!-- ===== 두 가지 메뉴 소개 (팀원 수만큼 구역 나누기) ===== -->
+    <section class="container" id="menu">
+      <h2 class="section-title">무엇을 해볼까요?</h2>
+      <p class="section-desc">관심 있는 메뉴를 눌러보세요</p>
+
+      <div class="card-grid">
+        <!-- 공동구매 카드 -->
+        <article class="card">
+          <div class="emoji">🛒</div>
+          <h3>공동구매</h3>
+          <p>혼자 사기엔 많은 물건, 같이 사서 나눠요. 배달비·택배비도 아끼고 가격도 더 저렴하게!</p>
+          <a href="groupbuy.html" class="btn">공동구매 보러가기</a>
+        </article>
+
+        <!-- 나눔 카드 -->
+        <article class="card">
+          <div class="emoji">🎁</div>
+          <h3>나눔</h3>
+          <p>이제 안 쓰는 책, 옷, 생활용품을 필요한 친구에게 무료로 나눠요. 버리기 전에 나눔부터!</p>
+          <a href="share.html" class="btn">나눔 보러가기</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== 이용 방법 ===== -->
+    <section class="container">
+      <h2 class="section-title">이용 방법</h2>
+      <p class="section-desc">세 단계면 충분해요</p>
+
+      <ol class="steps">
+        <li><strong>① 회원가입</strong>아이디와 닉네임을 만들어요</li>
+        <li><strong>② 글 둘러보기</strong>공동구매나 나눔 글을 확인해요</li>
+        <li><strong>③ 함께하기</strong>참여하고 서로 연락해요</li>
+      </ol>
+    </section>
+  </main>
+
+  <!-- ===== 바닥글 ===== -->
+  <footer class="site-footer">
+    <p>© 2026 햇살마켓 · 오픈소스 개발과 활용 팀 프로젝트 (team-yeonjiminji)</p>
+  </footer>
+
+  <!-- 로그인 기능 연결 (body 맨 끝에 두기) -->
+  <script src="auth.js"></script>
+</body>
+</html>
