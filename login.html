@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 | 햇살마켓</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== 상단 메뉴 (다른 페이지와 똑같이) ===== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">🌻 햇살마켓</a>
+      <nav class="nav">
+        <a href="index.html">홈</a>
+        <a href="groupbuy.html">공동구매</a>
+        <a href="share.html">나눔</a>
+      </nav>
+      <div id="user-area"></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="form-box">
+      <!-- 로그인 / 회원가입 전환 탭 -->
+      <div class="tabs">
+        <button id="tab-login" class="active" onclick="showTab('login')">로그인</button>
+        <button id="tab-signup" onclick="showTab('signup')">회원가입</button>
+      </div>
+
+      <!-- ===== 로그인 폼 ===== -->
+      <form id="login-form">
+        <label for="login-id">아이디</label>
+        <input type="text" id="login-id" placeholder="아이디를 입력하세요">
+
+        <label for="login-pw">비밀번호</label>
+        <input type="password" id="login-pw" placeholder="비밀번호를 입력하세요">
+
+        <button type="submit" class="btn">로그인</button>
+      </form>
+
+      <!-- ===== 회원가입 폼 (처음엔 숨겨둠) ===== -->
+      <form id="signup-form" class="hidden">
+        <label for="signup-id">아이디</label>
+        <input type="text" id="signup-id" placeholder="사용할 아이디">
+
+        <label for="signup-nick">닉네임</label>
+        <input type="text" id="signup-nick" placeholder="사이트에서 보일 이름">
+
+        <label for="signup-pw">비밀번호</label>
+        <input type="password" id="signup-pw" placeholder="4글자 이상">
+
+        <button type="submit" class="btn">가입하기</button>
+      </form>
+
+      <!-- 성공/실패 안내 문구가 여기 나와요 -->
+      <p id="message" class="message"></p>
+
+      <p class="notice">※ 과제용 사이트라 정보가 이 브라우저에만 저장돼요.<br>실제로 쓰는 비밀번호는 넣지 마세요!</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 햇살마켓 · 오픈소스 개발과 활용 팀 프로젝트 (team-yeonjiminji)</p>
+  </footer>
+
+  <!-- 로그인 기능 파일 먼저 불러오고 -->
+  <script src="auth.js"></script>
+  <!-- 이 페이지에서만 쓰는 코드 -->
+  <script>
+    const loginForm = document.getElementById('login-form');
+    const signupForm = document.getElementById('signup-form');
+    const message = document.getElementById('message');
+
+    // 안내 문구 보여주기 (type: 'error' 또는 'success')
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = 'message ' + type;
+    }
+
+    // 탭 바꾸기: 'login' 또는 'signup'
+    function showTab(name) {
+      const isLogin = (name === 'login');
+      loginForm.classList.toggle('hidden', !isLogin);
+      signupForm.classList.toggle('hidden', isLogin);
+      document.getElementById('tab-login').classList.toggle('active', isLogin);
+      document.getElementById('tab-signup').classList.toggle('active', !isLogin);
+      showMessage('', '');
+    }
+
+    // 로그인 버튼을 눌렀을 때
+    loginForm.addEventListener('submit', function (event) {
+      event.preventDefault(); // 페이지가 새로고침되는 걸 막아요
+
+      const id = document.getElementById('login-id').value.trim();
+      const pw = document.getElementById('login-pw').value;
+      const result = login(id, pw);
+
+      if (result.ok) {
+        showMessage('로그인 성공! 메인으로 이동할게요 🌻', 'success');
+        setTimeout(function () { location.href = 'index.html'; }, 800);
+      } else {
+        showMessage(result.message, 'error');
+      }
+    });
+
+    // 가입하기 버튼을 눌렀을 때
+    signupForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      const id = document.getElementById('signup-id').value.trim();
+      const nick = document.getElementById('signup-nick').value.trim();
+      const pw = document.getElementById('signup-pw').value;
+      const result = signup(id, pw, nick);
+
+      if (result.ok) {
+        signupForm.reset();
+        showTab('login');
+        document.getElementById('login-id').value = id; // 아이디 미리 채워주기
+        showMessage('가입 완료! 이제 로그인해 주세요 😊', 'success');
+      } else {
+        showMessage(result.message, 'error');
+      }
+    });
+
+    // 이미 로그인한 상태면 안내해주기
+    if (getCurrentUser()) {
+      showMessage('이미 로그인되어 있어요. 다른 계정으로 로그인할 수도 있어요.', 'success');
+    }
+  </script>
+</body>
+</html>
