@@ -97,14 +97,16 @@ function requireLogin() {
   // auth.js가 안 불러와졌으면(파일 없음/경로 틀림) 여기서 알려줘요
   if (typeof getCurrentUser !== 'function') {
     console.error('auth.js를 찾지 못했어요. groupbuy.html과 같은 폴더에 auth.js가 있는지 확인하세요.');
-    showOpenMessage('로그인 기능(auth.js)을 불러오지 못했어요. 관리자에게 알려주세요.');
+    showOpenMessage('auth.js 파일을 찾지 못했어요. groupbuy.html과 <b>같은 폴더</b>에 auth.js가 있는지 확인해 주세요.');
     return false;
   }
   if (getCurrentUser()) {
     showOpenMessage('');
     return true;
   }
-  showOpenMessage('로그인이 필요해요. <a href="login.html?next=groupbuy.html">로그인하러 가기 →</a>');
+  // 로그인 안 했으면 오른쪽 아래 로그인 창을 바로 열어줘요
+  showOpenMessage('로그인이 필요해요. 오른쪽 아래 창에서 로그인해 주세요 👉');
+  if (typeof openAuthPanel === 'function') openAuthPanel();
   return false;
 }
 
