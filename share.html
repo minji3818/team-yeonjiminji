@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나눔 | 햇살마켓</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="share.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">🌻 햇살마켓</a>
+      <nav class="nav">
+        <a href="index.html">홈</a>
+        <a href="groupbuy.html">공동구매</a>
+        <a href="share.html" class="active">나눔</a>
+      </nav>
+      <div id="user-area"></div>
+    </div>
+  </header>
+
+  <section class="hero share-hero">
+    <h1>안 쓰는 물건, 나눔해요 🎁</h1>
+    <p>버리기 전에 올려보세요. 필요한 친구가 "저 주세요!" 하고 찾아올 거예요.</p>
+  </section>
+
+  <main class="container">
+
+    <div class="share-toolbar">
+      <div class="filters" id="filters">
+        <button type="button" class="chip active" data-filter="all">전체</button>
+        <button type="button" class="chip" data-filter="open">나눔 중</button>
+        <button type="button" class="chip" data-filter="done">나눔 완료</button>
+      </div>
+      <button type="button" class="btn" id="toggle-form">+ 나눔 글쓰기</button>
+    </div>
+
+    <form id="post-form" class="form-box share-form hidden">
+      <div class="row">
+        <div>
+          <label for="f-name">닉네임</label>
+          <input id="f-name" maxlength="12" required>
+        </div>
+        <div>
+          <label for="f-cat">종류</label>
+          <select id="f-cat">
+            <option>책</option>
+            <option>옷</option>
+            <option>생활용품</option>
+            <option>가전</option>
+            <option>기타</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="f-title">나눔할 물건</label>
+      <input id="f-title" maxlength="30" placeholder="예) 전공 서적 경영학원론" required>
+
+      <label for="f-desc">설명</label>
+      <textarea id="f-desc" rows="3" maxlength="200" placeholder="상태, 수량, 받을 수 있는 장소를 적어주세요" required></textarea>
+
+      <label for="f-contact">연락 방법</label>
+      <input id="f-contact" maxlength="60" placeholder="예) 카카오 오픈채팅 링크">
+
+      <p class="notice">전화번호 같은 개인정보는 공개되니 적지 마세요. 오픈채팅 링크를 추천해요.</p>
+      <button type="submit" class="btn">나눔 글 올리기</button>
+    </form>
+
+    <div id="post-list" class="post-list"></div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 햇살마켓 · 오픈소스 개발과 활용 팀 프로젝트 (team-yeonjiminji)</p>
+  </footer>
+
+  <script src="auth.js"></script>
+
+  <script>
+    (function () {
+      var KEY = 'haetsal-share-posts';
+      var MINE = 'haetsal-share-mine';
+      var NICK = 'haetsal-nick';
+      var EMOJI = { '책': '📚', '옷': '👕', '생활용품': '🧺', '가전': '🔌', '기타': '🎁' };
+
+      function read(k, d) {
+        try { var v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e) { return d; }
+      }
+      function write(k, v) {
+        try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+      }
+
+      var now = Date.now();
+      var posts = read(KEY, null);
+      if (!posts) {
+        posts = [
+          { id: 1, name: '햇살이', cat: '책', title: '경영학원론 교재', desc: '필기 조금 있어요. 학교 정문에서 드릴게요.', contact: '오픈채팅으로 연락 주세요', ts: now - 86400000, done: false,
+            comments: [{ name: '노을', text: '저 주세요!', ts: now - 3600000 }] },
+          { id: 2, name: '달빛', cat: '생활용품', title: '미개봉 수건 3장', desc: '이사 선물로 받았는데 많아서 나눔해요.', contact: '', ts: now - 172800000, done: true, comments: [] }
+        ];
+        write(KEY, posts);
+      }
+      var mine = read(MINE, []);
+      var filter = 'all';
+      var opened = {};
+
+      var list = document.getElementById('post-list');
+      var form = document.getElementById('post-form');
+
+      function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+      function day(ts) { var d = new Date(ts); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+      function btn(label, cls, onClick) {
+        var b = el('button', 'btn btn-small ' + cls, label);
+        b.type = 'button';
+        b.addEventListener('click', onClick);
+        return b;
+      }
+
+      function commentBox(p) {
+        var box = el('div', 'comments');
+        if (!p.comments.length) box.appendChild(el('p', 'empty', '아직 신청이 없어요.'));
+        p.comments.forEach(function (c) {
+          var row = el('p', 'comment');
+          row.appendChild(el('strong', null, c.name));
+          row.appendChild(document.createTextNode(' ' + c.text));
+          box.appendChild(row);
+        });
+        if (p.done) return box;
+
+        var f = el('form', 'comment-form');
+        var n = el('input'); n.placeholder = '닉네임'; n.maxLength = 12; n.required = true;
+        n.value = read(NICK, '');
+        n.setAttribute('aria-label', '닉네임');
+        var t = el('input'); t.placeholder = '저 주세요!'; t.maxLength = 60; t.required = true;
+        t.setAttribute('aria-label', '신청 메시지');
+        var s = el('button', 'btn btn-small', '신청하기'); s.type = 'submit';
+        f.appendChild(n); f.appendChild(t); f.appendChild(s);
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          p.comments.push({ name: n.value.trim(), text: t.value.trim(), ts: Date.now() });
+          write(NICK, n.value.trim());
+          write(KEY, posts);
+          render();
+        });
+        box.appendChild(f);
+        return box;
+      }
+
+      function card(p) {
+        var c = el('article', 'card post' + (p.done ? ' is-done' : ''));
+        var top = el('div', 'post-top');
+        top.appendChild(el('span', 'emoji', EMOJI[p.cat] || '🎁'));
+        top.appendChild(el('span', 'badge ' + (p.done ? 'badge-done' : 'badge-open'), p.done ? '나눔 완료' : '나눔 중'));
+        c.appendChild(top);
+        c.appendChild(el('h3', null, p.title));
+        c.appendChild(el('p', 'post-desc', p.desc));
+        if (p.contact) c.appendChild(el('p', 'post-contact', '연락: ' + p.contact));
+        c.appendChild(el('p', 'post-meta', p.name + ' · ' + p.cat + ' · ' + day(p.ts)));
+
+        var actions = el('div', 'post-actions');
+        var label = p.done ? '신청 내역 ' : '저 주세요! ';
+        actions.appendChild(btn(label + '(' + p.comments.length + ')', '', function () {
+          opened[p.id] = !opened[p.id];
+          render();
+        }));
+        if (mine.indexOf(p.id) !== -1) {
+          if (!p.done) actions.appendChild(btn('나눔 완료', 'btn-outline', function () {
+            p.done = true; write(KEY, posts); render();
+          }));
+          actions.appendChild(btn('삭제', 'btn-outline', function () {
+            if (!confirm('이 글을 삭제할까요?')) return;
+            posts = posts.filter(function (x) { return x.id !== p.id; });
+            write(KEY, posts); render();
+          }));
+        }
+        c.appendChild(actions);
+        if (opened[p.id]) c.appendChild(commentBox(p));
+        return c;
+      }
+
+      function render() {
+        list.innerHTML = '';
+        var shown = posts.filter(function (p) { return filter === 'all' || (filter === 'done') === p.done; });
+        if (!shown.length) list.appendChild(el('p', 'empty', '해당하는 글이 없어요. 첫 나눔 글을 올려보세요!'));
+        shown.forEach(function (p) { list.appendChild(card(p)); });
+      }
+
+      document.getElementById('filters').addEventListener('click', function (e) {
+        var b = e.target.closest('.chip');
+        if (!b) return;
+        filter = b.getAttribute('data-filter');
+        document.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('active', x === b); });
+        render();
+      });
+
+      document.getElementById('toggle-form').addEventListener('click', function () {
+        form.classList.toggle('hidden');
+        document.getElementById('f-name').value = read(NICK, '');
+      });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = Date.now();
+        var name = document.getElementById('f-name').value.trim();
+        posts.unshift({
+          id: id, name: name,
+          cat: document.getElementById('f-cat').value,
+          title: document.getElementById('f-title').value.trim(),
+          desc: document.getElementById('f-desc').value.trim(),
+          contact: document.getElementById('f-contact').value.trim(),
+          ts: id, done: false, comments: []
+        });
+        mine.push(id);
+        write(KEY, posts); write(MINE, mine); write(NICK, name);
+        form.reset();
+        form.classList.add('hidden');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
