@@ -1,6 +1,14 @@
 /* =========================================================
    auth.js : 회원가입 / 로그인 / 로그아웃 기능
    ---------------------------------------------------------
+   🔗 로그인 공유 원리
+   메인(index.html) · 공구(groupbuy.html) · 나눔(share.html) · login.html 이
+   모두 이 auth.js 하나를 불러와요. 로그인하면 'sunny_currentUser' 라는 이름으로
+   브라우저에 저장되고, 모든 페이지가 같은 이름을 읽어서 → 어디서 로그인해도 다 인식돼요!
+   각 페이지에 필요한 건 딱 2줄:
+     1) 상단 메뉴 안에   <div id="user-area"></div>
+     2) </body> 바로 위에 <script src="auth.js"></script>
+   ---------------------------------------------------------
    ⚠️ 꼭 알아두기
    이 사이트는 HTML/CSS/JS만 있는 "정적 사이트"라서 서버(DB)가 없어요.
    그래서 회원 정보를 브라우저의 localStorage(브라우저 안의 작은 저장공간)에 저장해요.
@@ -61,9 +69,21 @@ function login(id, password) {
 }
 
 // 로그아웃
+// (메인·공구·나눔 어디서 로그아웃해도 지금 페이지에 그대로 있어요)
 function logout() {
   localStorage.removeItem(CURRENT_KEY);
-  location.href = 'index.html'; // 메인으로 이동
+  location.reload(); // 지금 페이지를 새로고침해서 '로그아웃 상태'로 보여줘요
+}
+
+/* 로그인이 꼭 필요한 버튼에서 쓰기 (나눔 글쓰기, 공구 열기 등)
+   - 로그인했으면 { id, nickname } 을 돌려줘요
+   - 안 했으면 구석 로그인 창을 열고 null 을 돌려줘요
+   사용 예)  const user = requireLogin();
+            if (!user) return;   // 로그인 안 했으면 여기서 멈춤 */
+function requireLogin() {
+  const user = getCurrentUser();
+  if (!user) openAuthPanel();
+  return user;
 }
 
 /* 지금 로그인한 사람 정보 가져오기
@@ -237,6 +257,11 @@ function showUserArea() {
     area.innerHTML = '<button type="button" class="btn" onclick="openAuthPanel()">로그인</button>';
   }
 }
+
+// 다른 탭(예: 메인 탭)에서 로그인/로그아웃하면 이 탭도 바로 바뀌게 해요
+window.addEventListener('storage', function (e) {
+  if (e.key === CURRENT_KEY || e.key === USERS_KEY) location.reload();
+});
 
 // 페이지가 다 열리면 자동으로 로그인 상태를 표시해요
 if (document.readyState === 'loading') {
