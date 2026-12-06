@@ -94,6 +94,7 @@
 
       var now = Date.now();
       var posts = read(KEY, null);
+      if (posts && JSON.stringify(posts).indexOf('\uFFFD') !== -1) posts = null;
       if (!posts) {
         posts = [
           { id: 1, name: '햇살이', cat: '책', title: '경영학원론 교재', desc: '필기 조금 있어요. 학교 정문에서 드릴게요.', contact: '오픈채팅으로 연락 주세요', ts: now - 86400000, status: 'open',
