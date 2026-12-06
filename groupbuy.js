@@ -28,7 +28,14 @@ const GB_KEY = 'sunny_groupbuys'; // 공구 목록을 저장하는 이름(키)
 // ---------- 저장 / 불러오기 ----------
 function getGroupBuys() {
   const saved = localStorage.getItem(GB_KEY);
-  return saved ? JSON.parse(saved) : [];
+  if (!saved) return [];
+  try {
+    return JSON.parse(saved);
+  } catch (e) {
+    // 저장된 값이 깨져 있으면 페이지 전체가 멈추지 않게 빈 목록으로 시작해요
+    console.error('공구 목록을 읽지 못했어요:', e);
+    return [];
+  }
 }
 
 function saveGroupBuys(list) {
@@ -75,12 +82,31 @@ function hasJoined(gb, userId) {
   return gb.participants.some(function (p) { return p.id === userId; });
 }
 
-// 로그인 안 했으면 로그인 페이지로 안내. 로그인 했으면 true
+// [+ 공구 열기] 버튼 아래에 안내 문구 보여주기 (html 사용)
+function showOpenMessage(html) {
+  const box = document.getElementById('open-message');
+  if (!box) return;
+  box.innerHTML = html;
+  box.className = html ? 'message error' : 'message';
+}
+
+/* 로그인 안 했으면 안내 문구를 보여주고 false, 로그인 했으면 true
+   ⚠️ 예전에는 confirm() 창에서 [취소]를 누르거나 창이 막히면
+      버튼이 "아무 반응 없는 것처럼" 보였어요. 이제는 화면에 직접 안내해요. */
 function requireLogin() {
-  if (getCurrentUser()) return true;
-  if (confirm('로그인이 필요해요. 로그인 페이지로 이동할까요?')) {
-    location.href = 'login.html';
+  // auth.js가 안 불러와졌으면(파일 없음/경로 틀림) 여기서 알려줘요
+  if (typeof getCurrentUser !== 'function') {
+    console.error('auth.js를 찾지 못했어요. groupbuy.html과 같은 폴더에 auth.js가 있는지 확인하세요.');
+    showOpenMessage('auth.js 파일을 찾지 못했어요. groupbuy.html과 <b>같은 폴더</b>에 auth.js가 있는지 확인해 주세요.');
+    return false;
   }
+  if (getCurrentUser()) {
+    showOpenMessage('');
+    return true;
+  }
+  // 로그인 안 했으면 오른쪽 아래 로그인 창을 바로 열어줘요
+  showOpenMessage('로그인이 필요해요. 오른쪽 아래 창에서 로그인해 주세요 👉');
+  if (typeof openAuthPanel === 'function') openAuthPanel();
   return false;
 }
 
@@ -98,6 +124,7 @@ document.getElementById('open-form-btn').addEventListener('click', function () {
   if (!requireLogin()) return;
   formSection.classList.remove('hidden');
   formSection.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('gb-title').focus(); // 바로 입력할 수 있게
 });
 
 // [취소] 버튼
@@ -285,7 +312,7 @@ function makeCard(gb, user) {
 }
 
 function renderList() {
-  const user = getCurrentUser();
+  const user = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
   const listEl = document.getElementById('gb-list');
 
   // 필터에 맞는 공구만 고르기
