@@ -79,8 +79,10 @@
 }
 
 .badge-open { background-color: var(--yellow); }
+.badge-reserved { background-color: #ffc27a; color: var(--brown); }
 .badge-done { background-color: #e4e0d6; color: var(--brown-light); }
 
+.post.is-reserved { border-color: #ffc27a; }
 .post.is-done { border-color: #e4e0d6; }
 .post.is-done .emoji,
 .post.is-done h3,
@@ -98,6 +100,37 @@
 
 .comment { margin: 0 0 8px; color: var(--brown); }
 .comment strong { font-family: 'Jua', sans-serif; font-weight: normal; }
+
+.comment-item { margin-bottom: 10px; }
+.comment-item .comment { margin: 0 0 4px; }
+
+.tag-reserved {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background-color: #ffc27a;
+  font-size: 0.8rem;
+}
+
+.comment-item .reply {
+  margin: 4px 0 0 18px;
+  padding-left: 10px;
+  border-left: 3px solid var(--yellow-soft);
+  font-size: 0.95rem;
+}
+
+.comment-item .comment-form { margin: 6px 0 0 18px; }
+.comment-actions { margin-left: 6px; }
+
+.comment-actions .btn-link {
+  padding: 2px 8px;
+  background: none;
+  color: var(--brown-light);
+  font-size: 0.85rem;
+  text-decoration: underline;
+}
+
+.comment-actions .btn-link:hover { background: none; color: var(--orange); }
 
 .comment-form {
   display: grid;
