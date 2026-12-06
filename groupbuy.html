@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>공동구매 | 햇살마켓</title>
+  <!-- 공통 디자인 + 공동구매 페이지 전용 디자인 -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="groupbuy.css">
+</head>
+<body>
+
+  <!-- ===== 상단 메뉴 (다른 페이지와 똑같이) ===== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">🌻 햇살마켓</a>
+      <nav class="nav">
+        <a href="index.html">홈</a>
+        <a href="groupbuy.html" class="active">공동구매</a>
+        <a href="share.html">나눔</a>
+      </nav>
+      <div id="user-area"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>🛒 공동구매</h1>
+      <p>같이 사면 더 싸요! 공구를 열거나, 열린 공구에 참여해 보세요.</p>
+      <button type="button" id="open-form-btn" class="btn">+ 공구 열기</button>
+      <!-- 로그인이 필요할 때 안내 문구가 여기에 나와요 -->
+      <p id="open-message" class="message"></p>
+    </section>
+
+    <!-- ===== 공구 등록 폼 (버튼 누르면 열려요) ===== -->
+    <section class="container hidden" id="form-section">
+      <form id="gb-form" class="gb-form">
+        <h2>새 공동구매 등록하기</h2>
+
+        <label for="gb-title">품목 이름 *</label>
+        <input type="text" id="gb-title" placeholder="예) 제주 감귤 10kg" maxlength="40">
+
+        <!-- 두 칸씩 나란히 -->
+        <div class="gb-row">
+          <div>
+            <label for="gb-quantity">전체 개수 *</label>
+            <input type="number" id="gb-quantity" placeholder="예) 40" min="1">
+          </div>
+          <div>
+            <label for="gb-price">전체 가격(원) *</label>
+            <input type="number" id="gb-price" placeholder="예) 32000" min="0">
+          </div>
+        </div>
+
+        <div class="gb-row">
+          <div>
+            <label for="gb-people">모집 인원 (나 포함) *</label>
+            <input type="number" id="gb-people" placeholder="예) 4" min="2">
+          </div>
+          <div>
+            <label for="gb-deadline">모집 마감일 *</label>
+            <input type="date" id="gb-deadline">
+          </div>
+        </div>
+
+        <!-- 입력하면 1인당 가격/개수를 자동 계산해서 보여줘요 -->
+        <p id="gb-preview" class="gb-preview"></p>
+
+        <label for="gb-desc">설명 (선택)</label>
+        <textarea id="gb-desc" rows="3" placeholder="수령 장소, 연락 방법 등을 적어주세요" maxlength="300"></textarea>
+
+        <div class="gb-form-buttons">
+          <button type="button" id="cancel-form-btn" class="btn btn-outline">취소</button>
+          <button type="submit" class="btn">등록하기</button>
+        </div>
+        <p id="form-message" class="message"></p>
+      </form>
+    </section>
+
+    <!-- ===== 공구 목록 ===== -->
+    <section class="container">
+      <h2 class="section-title">진행 중인 공동구매</h2>
+
+      <!-- 보기 필터 버튼 -->
+      <div class="gb-filters">
+        <button class="active" data-filter="all">전체</button>
+        <button data-filter="open">모집중</button>
+        <button data-filter="mine">내가 참여한 공구</button>
+        <button data-filter="closed">마감</button>
+      </div>
+
+      <!-- groupbuy.js가 여기에 카드를 채워 넣어요 -->
+      <div id="gb-list" class="card-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 햇살마켓 · 오픈소스 개발과 활용 팀 프로젝트 (team-yeonjiminji)</p>
+  </footer>
+
+  <!-- 순서 중요! auth.js(로그인)를 먼저, 그다음 groupbuy.js -->
+  <script src="auth.js"></script>
+  <script src="groupbuy.js"></script>
+</body>
+</html>
