@@ -98,11 +98,8 @@
       const result = login(id, pw);
 
       if (result.ok) {
-        // ?next=groupbuy.html 처럼 돌아갈 페이지가 있으면 거기로, 없으면 메인으로
-        const next = new URLSearchParams(location.search).get('next');
-        const goTo = (next && /^[a-z0-9_-]+\.html$/i.test(next)) ? next : 'index.html';
-        showMessage('로그인 성공! 이동할게요 🌻', 'success');
-        setTimeout(function () { location.href = goTo; }, 800);
+        showMessage('로그인 성공! 메인으로 이동할게요 🌻', 'success');
+        setTimeout(function () { location.href = 'index.html'; }, 800);
       } else {
         showMessage(result.message, 'error');
       }
