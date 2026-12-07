@@ -166,3 +166,4 @@
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }
 }
+.comment-form { grid-template-columns: 1fr auto; }
