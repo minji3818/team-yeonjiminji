@@ -40,8 +40,8 @@
     <form id="post-form" class="form-box share-form hidden">
       <div class="row">
         <div>
-          <label for="f-name">닉네임</label>
-          <input id="f-name" maxlength="12" required>
+          <label for="f-name">작성자</label>
+          <input id="f-name" readonly placeholder="로그인 닉네임이 자동으로 들어가요">
         </div>
         <div>
           <label for="f-cat">종류</label>
@@ -81,9 +81,16 @@
     (function () {
       var KEY = 'haetsal-share-posts';
       var MINE = 'haetsal-share-mine';
-      var NICK = 'haetsal-nick';
       var EMOJI = { '책': '📚', '옷': '👕', '생활용품': '🧺', '가전': '🔌', '기타': '🎁' };
       var STATUS = { open: '나눔 중', reserved: '예약 중', done: '나눔 완료' };
+
+      // auth.js의 로그인 기능. auth.js가 없어도 페이지가 멈추지 않게 대신할 값을 둬요
+      function currentUser() {
+        return typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+      }
+      function askLogin() {
+        return typeof requireLogin === 'function' ? requireLogin() : { id: 'guest', nickname: '손님' };
+      }
 
       function read(k, d) {
         try { var v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e) { return d; }
@@ -94,6 +101,7 @@
 
       var now = Date.now();
       var posts = read(KEY, null);
+      // 예전에 깨진 글자가 저장돼 있으면 버리고 새로 시작해요
       if (posts && JSON.stringify(posts).indexOf('\uFFFD') !== -1) posts = null;
       if (!posts) {
         posts = [
@@ -102,20 +110,26 @@
           { id: 2, name: '달빛', cat: '생활용품', title: '미개봉 수건 3장', desc: '이사 선물로 받았는데 많아서 나눔해요.', contact: '', ts: now - 172800000, status: 'done', comments: [] }
         ];
       }
-      // 예전에 저장된 글도 새 구조로 맞추기
       posts.forEach(function (p) {
         if (!p.status) p.status = p.done ? 'done' : 'open';
         p.comments.forEach(function (c) { if (!c.replies) c.replies = []; });
       });
       write(KEY, posts);
 
-      var mine = read(MINE, []);
+      var mine = read(MINE, []);   // 로그인 기능 전에 쓴 글을 위한 기록
       var filter = 'all';
       var opened = {};
       var replying = {};
 
       var list = document.getElementById('post-list');
       var form = document.getElementById('post-form');
+
+      // 내가 쓴 글인지 확인 (로그인 아이디로 비교)
+      function isOwner(p) {
+        var u = currentUser();
+        if (p.authorId) return !!u && u.id === p.authorId;
+        return mine.indexOf(p.id) !== -1;
+      }
 
       function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -131,19 +145,18 @@
         return b;
       }
 
-      // 닉네임 + 글 입력칸이 있는 작은 폼 (신청, 답글 공용)
+      // 글 입력칸 + 버튼 (신청, 답글 공용). 제출할 때 로그인을 확인해요
       function miniForm(placeholder, label, onSubmit) {
         var f = el('form', 'comment-form');
-        var n = el('input'); n.placeholder = '닉네임'; n.maxLength = 12; n.required = true;
-        n.value = read(NICK, ''); n.setAttribute('aria-label', '닉네임');
         var t = el('input'); t.placeholder = placeholder; t.maxLength = 60; t.required = true;
         t.setAttribute('aria-label', placeholder);
         var s = el('button', 'btn btn-small', label); s.type = 'submit';
-        f.appendChild(n); f.appendChild(t); f.appendChild(s);
+        f.appendChild(t); f.appendChild(s);
         f.addEventListener('submit', function (e) {
           e.preventDefault();
-          write(NICK, n.value.trim());
-          onSubmit(n.value.trim(), t.value.trim());
+          var u = askLogin();
+          if (!u) return;
+          onSubmit(u.nickname, t.value.trim());
           write(KEY, posts);
           render();
         });
@@ -152,7 +165,7 @@
 
       function commentBox(p) {
         var box = el('div', 'comments');
-        var isMine = mine.indexOf(p.id) !== -1;
+        var owner = isOwner(p);
         if (!p.comments.length) box.appendChild(el('p', 'empty', '아직 신청이 없어요.'));
 
         p.comments.forEach(function (c, i) {
@@ -177,7 +190,7 @@
               replying[k] = !replying[k];
               render();
             }));
-            if (isMine && p.status === 'open') {
+            if (owner && p.status === 'open') {
               acts.appendChild(btn('이 분께 예약', 'btn-link', function () {
                 p.status = 'reserved'; p.reservedIdx = i;
                 write(KEY, posts); render();
@@ -221,7 +234,7 @@
           opened[p.id] = !opened[p.id];
           render();
         }));
-        if (mine.indexOf(p.id) !== -1) {
+        if (isOwner(p)) {
           if (p.status === 'reserved') actions.appendChild(btn('예약 취소', 'btn-outline', function () {
             p.status = 'open'; delete p.reservedIdx; write(KEY, posts); render();
           }));
@@ -241,7 +254,6 @@
 
       function render() {
         list.innerHTML = '';
-        // '나눔 중' 필터에는 예약 중인 글도 함께 보여요
         var shown = posts.filter(function (p) { return filter === 'all' || (filter === 'done') === (p.status === 'done'); });
         if (!shown.length) list.appendChild(el('p', 'empty', '해당하는 글이 없어요. 첫 나눔 글을 올려보세요!'));
         shown.forEach(function (p) { list.appendChild(card(p)); });
@@ -255,17 +267,23 @@
         render();
       });
 
+      // 글쓰기 폼을 열 때 로그인 확인
       document.getElementById('toggle-form').addEventListener('click', function () {
+        if (form.classList.contains('hidden')) {
+          var u = askLogin();
+          if (!u) return;
+          document.getElementById('f-name').value = u.nickname;
+        }
         form.classList.toggle('hidden');
-        document.getElementById('f-name').value = read(NICK, '');
       });
 
       form.addEventListener('submit', function (e) {
         e.preventDefault();
+        var u = askLogin();
+        if (!u) return;
         var id = Date.now();
-        var name = document.getElementById('f-name').value.trim();
         posts.unshift({
-          id: id, name: name,
+          id: id, name: u.nickname, authorId: u.id,
           cat: document.getElementById('f-cat').value,
           title: document.getElementById('f-title').value.trim(),
           desc: document.getElementById('f-desc').value.trim(),
@@ -273,7 +291,7 @@
           ts: id, status: 'open', comments: []
         });
         mine.push(id);
-        write(KEY, posts); write(MINE, mine); write(NICK, name);
+        write(KEY, posts); write(MINE, mine);
         form.reset();
         form.classList.add('hidden');
         render();
