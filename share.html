@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나눔 | 햇살마켓</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="share.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="logo">🌻 햇살마켓</a>
+      <nav class="nav">
+        <a href="index.html">홈</a>
+        <a href="groupbuy.html">공동구매</a>
+        <a href="share.html" class="active">나눔</a>
+      </nav>
+      <div id="user-area"></div>
+    </div>
+  </header>
+
+  <section class="hero share-hero">
+    <h1>안 쓰는 물건, 나눔해요 🎁</h1>
+    <p>버리기 전에 올려보세요. 필요한 친구가 "저 주세요!" 하고 찾아올 거예요.</p>
+  </section>
+
+  <main class="container">
+
+    <div class="share-toolbar">
+      <div class="filters" id="filters">
+        <button type="button" class="chip active" data-filter="all">전체</button>
+        <button type="button" class="chip" data-filter="open">나눔 중</button>
+        <button type="button" class="chip" data-filter="done">나눔 완료</button>
+      </div>
+      <button type="button" class="btn" id="toggle-form">+ 나눔 글쓰기</button>
+    </div>
+
+    <form id="post-form" class="form-box share-form hidden">
+      <div class="row">
+        <div>
+          <label for="f-name">작성자</label>
+          <input id="f-name" readonly placeholder="로그인 닉네임이 자동으로 들어가요">
+        </div>
+        <div>
+          <label for="f-cat">종류</label>
+          <select id="f-cat">
+            <option>책</option>
+            <option>옷</option>
+            <option>생활용품</option>
+            <option>가전</option>
+            <option>기타</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="f-title">나눔할 물건</label>
+      <input id="f-title" maxlength="30" placeholder="예) 전공 서적 경영학원론" required>
+
+      <label for="f-desc">설명</label>
+      <textarea id="f-desc" rows="3" maxlength="200" placeholder="상태, 수량, 받을 수 있는 장소를 적어주세요" required></textarea>
+
+      <label for="f-contact">연락 방법</label>
+      <input id="f-contact" maxlength="60" placeholder="예) 카카오 오픈채팅 링크">
+
+      <p class="notice">전화번호 같은 개인정보는 공개되니 적지 마세요. 오픈채팅 링크를 추천해요.</p>
+      <button type="submit" class="btn">나눔 글 올리기</button>
+    </form>
+
+    <div id="post-list" class="post-list"></div>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 햇살마켓 · 오픈소스 개발과 활용 팀 프로젝트 (team-yeonjiminji)</p>
+  </footer>
+
+  <script src="auth.js"></script>
+
+  <script>
+    (function () {
+      var KEY = 'haetsal-share-posts';
+      var MINE = 'haetsal-share-mine';
+      var EMOJI = { '책': '📚', '옷': '👕', '생활용품': '🧺', '가전': '🔌', '기타': '🎁' };
+      var STATUS = { open: '나눔 중', reserved: '예약 중', done: '나눔 완료' };
+
+      // auth.js의 로그인 기능. auth.js가 없어도 페이지가 멈추지 않게 대신할 값을 둬요
+      function currentUser() {
+        return typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+      }
+      function askLogin() {
+        return typeof requireLogin === 'function' ? requireLogin() : { id: 'guest', nickname: '손님' };
+      }
+
+      function read(k, d) {
+        try { var v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e) { return d; }
+      }
+      function write(k, v) {
+        try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+      }
+
+      var now = Date.now();
+      var posts = read(KEY, null);
+      // 예전에 깨진 글자가 저장돼 있으면 버리고 새로 시작해요
+      if (posts && JSON.stringify(posts).indexOf('\uFFFD') !== -1) posts = null;
+      if (!posts) {
+        posts = [
+          { id: 1, name: '햇살이', cat: '책', title: '경영학원론 교재', desc: '필기 조금 있어요. 학교 정문에서 드릴게요.', contact: '오픈채팅으로 연락 주세요', ts: now - 86400000, status: 'open',
+            comments: [{ name: '노을', text: '저 주세요!', ts: now - 3600000, replies: [{ name: '햇살이', text: '네, 내일 정문에서 봐요!', ts: now - 1800000 }] }] },
+          { id: 2, name: '달빛', cat: '생활용품', title: '미개봉 수건 3장', desc: '이사 선물로 받았는데 많아서 나눔해요.', contact: '', ts: now - 172800000, status: 'done', comments: [] }
+        ];
+      }
+      posts.forEach(function (p) {
+        if (!p.status) p.status = p.done ? 'done' : 'open';
+        p.comments.forEach(function (c) { if (!c.replies) c.replies = []; });
+      });
+      write(KEY, posts);
+
+      var mine = read(MINE, []);   // 로그인 기능 전에 쓴 글을 위한 기록
+      var filter = 'all';
+      var opened = {};
+      var replying = {};
+
+      var list = document.getElementById('post-list');
+      var form = document.getElementById('post-form');
+
+      // 내가 쓴 글인지 확인 (로그인 아이디로 비교)
+      function isOwner(p) {
+        var u = currentUser();
+        if (p.authorId) return !!u && u.id === p.authorId;
+        return mine.indexOf(p.id) !== -1;
+      }
+
+      function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+      }
+      function day(ts) { var d = new Date(ts); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
+      function btn(label, cls, onClick) {
+        var b = el('button', 'btn btn-small ' + cls, label);
+        b.type = 'button';
+        b.addEventListener('click', onClick);
+        return b;
+      }
+
+      // 글 입력칸 + 버튼 (신청, 답글 공용). 제출할 때 로그인을 확인해요
+      function miniForm(placeholder, label, onSubmit) {
+        var f = el('form', 'comment-form');
+        var t = el('input'); t.placeholder = placeholder; t.maxLength = 60; t.required = true;
+        t.setAttribute('aria-label', placeholder);
+        var s = el('button', 'btn btn-small', label); s.type = 'submit';
+        f.appendChild(t); f.appendChild(s);
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var u = askLogin();
+          if (!u) return;
+          onSubmit(u.nickname, t.value.trim());
+          write(KEY, posts);
+          render();
+        });
+        return f;
+      }
+
+      function commentBox(p) {
+        var box = el('div', 'comments');
+        var owner = isOwner(p);
+        if (!p.comments.length) box.appendChild(el('p', 'empty', '아직 신청이 없어요.'));
+
+        p.comments.forEach(function (c, i) {
+          var item = el('div', 'comment-item');
+          var row = el('p', 'comment');
+          row.appendChild(el('strong', null, c.name));
+          row.appendChild(document.createTextNode(' ' + c.text));
+          if (p.status === 'reserved' && p.reservedIdx === i) row.appendChild(el('span', 'tag-reserved', '예약'));
+          item.appendChild(row);
+
+          c.replies.forEach(function (r) {
+            var rr = el('p', 'reply');
+            rr.appendChild(el('strong', null, r.name));
+            rr.appendChild(document.createTextNode(' ' + r.text));
+            item.appendChild(rr);
+          });
+
+          if (p.status !== 'done') {
+            var acts = el('div', 'comment-actions');
+            acts.appendChild(btn('답글', 'btn-link', function () {
+              var k = p.id + '-' + i;
+              replying[k] = !replying[k];
+              render();
+            }));
+            if (owner && p.status === 'open') {
+              acts.appendChild(btn('이 분께 예약', 'btn-link', function () {
+                p.status = 'reserved'; p.reservedIdx = i;
+                write(KEY, posts); render();
+              }));
+            }
+            item.appendChild(acts);
+            if (replying[p.id + '-' + i]) {
+              item.appendChild(miniForm('답글을 입력하세요', '등록', function (n, t) {
+                c.replies.push({ name: n, text: t, ts: Date.now() });
+              }));
+            }
+          }
+          box.appendChild(item);
+        });
+
+        if (p.status !== 'done') {
+          box.appendChild(miniForm('저 주세요!', '신청하기', function (n, t) {
+            p.comments.push({ name: n, text: t, ts: Date.now(), replies: [] });
+          }));
+        }
+        return box;
+      }
+
+      function card(p) {
+        var c = el('article', 'card post' + (p.status === 'done' ? ' is-done' : '') + (p.status === 'reserved' ? ' is-reserved' : ''));
+        var top = el('div', 'post-top');
+        top.appendChild(el('span', 'emoji', EMOJI[p.cat] || '🎁'));
+        top.appendChild(el('span', 'badge badge-' + p.status, STATUS[p.status]));
+        c.appendChild(top);
+        c.appendChild(el('h3', null, p.title));
+        c.appendChild(el('p', 'post-desc', p.desc));
+        if (p.contact) c.appendChild(el('p', 'post-contact', '연락: ' + p.contact));
+        if (p.status === 'reserved' && p.comments[p.reservedIdx]) {
+          c.appendChild(el('p', 'post-contact', '예약: ' + p.comments[p.reservedIdx].name + '님'));
+        }
+        c.appendChild(el('p', 'post-meta', p.name + ' · ' + p.cat + ' · ' + day(p.ts)));
+
+        var actions = el('div', 'post-actions');
+        var label = p.status === 'done' ? '신청 내역 ' : '저 주세요! ';
+        actions.appendChild(btn(label + '(' + p.comments.length + ')', '', function () {
+          opened[p.id] = !opened[p.id];
+          render();
+        }));
+        if (isOwner(p)) {
+          if (p.status === 'reserved') actions.appendChild(btn('예약 취소', 'btn-outline', function () {
+            p.status = 'open'; delete p.reservedIdx; write(KEY, posts); render();
+          }));
+          if (p.status !== 'done') actions.appendChild(btn('나눔 완료', 'btn-outline', function () {
+            p.status = 'done'; write(KEY, posts); render();
+          }));
+          actions.appendChild(btn('삭제', 'btn-outline', function () {
+            if (!confirm('이 글을 삭제할까요?')) return;
+            posts = posts.filter(function (x) { return x.id !== p.id; });
+            write(KEY, posts); render();
+          }));
+        }
+        c.appendChild(actions);
+        if (opened[p.id]) c.appendChild(commentBox(p));
+        return c;
+      }
+
+      function render() {
+        list.innerHTML = '';
+        var shown = posts.filter(function (p) { return filter === 'all' || (filter === 'done') === (p.status === 'done'); });
+        if (!shown.length) list.appendChild(el('p', 'empty', '해당하는 글이 없어요. 첫 나눔 글을 올려보세요!'));
+        shown.forEach(function (p) { list.appendChild(card(p)); });
+      }
+
+      document.getElementById('filters').addEventListener('click', function (e) {
+        var b = e.target.closest('.chip');
+        if (!b) return;
+        filter = b.getAttribute('data-filter');
+        document.querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('active', x === b); });
+        render();
+      });
+
+      // 글쓰기 폼을 열 때 로그인 확인
+      document.getElementById('toggle-form').addEventListener('click', function () {
+        if (form.classList.contains('hidden')) {
+          var u = askLogin();
+          if (!u) return;
+          document.getElementById('f-name').value = u.nickname;
+        }
+        form.classList.toggle('hidden');
+      });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var u = askLogin();
+        if (!u) return;
+        var id = Date.now();
+        posts.unshift({
+          id: id, name: u.nickname, authorId: u.id,
+          cat: document.getElementById('f-cat').value,
+          title: document.getElementById('f-title').value.trim(),
+          desc: document.getElementById('f-desc').value.trim(),
+          contact: document.getElementById('f-contact').value.trim(),
+          ts: id, status: 'open', comments: []
+        });
+        mine.push(id);
+        write(KEY, posts); write(MINE, mine);
+        form.reset();
+        form.classList.add('hidden');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
